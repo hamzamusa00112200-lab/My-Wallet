@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="UTF-8">
+  <title>My Wallet</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body { font-family: sans-serif; background: #eef2f7; padding: 20px; }
+    .card { background: white; padding: 24px; border-radius: 16px; text-align: center; }
+    .balance { font-size: 36px; color: green; }
+    input { box-sizing: border-box; width: 100%; padding: 12px; margin-bottom: 12px; font-size: 16px; }
+    button { background: #1565c0; color: white; border: none; padding: 14px; width: 100%; border-radius: 8px; font-size: 18px; margin-bottom: 12px; }
+    ul { list-style: none; padding: 0; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>My Wallet</h1>
+    <p>Balance</p>
+    <p class="balance" id="balance"></p>
+    <input id="receiver" placeholder="Send to">
+    <input id="amount" type="number" placeholder="Amount (₦)">
+    <button onclick="sendMoney()">Send Money</button>
+    <p id="message"></p>
+    <button onclick="resetWallet()">Reset Wallet</button>
+    <h3>History</h3>
+    <ul id="history"></ul>
+  </div>
+  <script>
+    let balance = Number(localStorage.getItem("balanceNaira") ?? 10000);
+    let records = JSON.parse(localStorage.getItem("recordsNaira") ?? "[]");
+    showBalance();
+    records.forEach(showRecord);
+
+    function naira(value) {
+      return "₦" + value.toLocaleString("en-NG", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    function showBalance() {
+      document.getElementById("balance").textContent = naira(balance);
+    }
+
+    function showRecord(text) {
+      let item = document.createElement("li");
+      item.textContent = text;
+      document.getElementById("history").prepend(item);
+    }
+
+    function sendMoney() {
+      let receiver = document.getElementById("receiver").value;
+      let amount = Number(document.getElementById("amount").value);
+      let message = document.getElementById("message");
+      if (receiver == "") {
+        message.textContent = "Enter a name";
+      } else if (amount <= 0) {
+        message.textContent = "Enter an amount above 0";
+      } else if (amount > balance) {
+        message.textContent = "Not enough money";
+      } else {
+        balance = balance - amount;
+        showBalance();
+        let text = "Sent " + naira(amount) + " to " + receiver;
+        message.textContent = text;
+        records.push(text);
+        localStorage.setItem("balanceNaira", balance);
+        localStorage.setItem("recordsNaira", JSON.stringify(records));
+        showRecord(text);
+      }
+    }
+
+    function resetWallet() {
+      localStorage.removeItem("balanceNaira");
+      localStorage.removeItem("recordsNaira");
+      balance = 10000;
+      records = [];
+      showBalance();
+      document.getElementById("history").textContent = "";
+      document.getElementById("message").textContent = "Wallet reset";
+      document.getElementById("receiver").value = "";
+      document.getElementById("amount").value = "";
+    }
+  </script>
+</body>
+</html>
