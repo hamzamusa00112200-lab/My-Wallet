@@ -1,0 +1,14 @@
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<canvas id="c" width="512" height="512" style="width:100%;max-width:300px"></canvas>
+<p><a id="save" download="icon-512.png" style="font-size:28px">Download icon</a></p>
+<script>
+const c = document.getElementById("c"), x = c.getContext("2d");
+x.fillStyle = "#08633f";
+x.fillRect(0, 0, 512, 512);
+x.fillStyle = "#f3c34f";
+x.font = "bold 300px sans-serif";
+x.textAlign = "center";
+x.textBaseline = "middle";
+x.fillText("₦", 256, 270);
+document.getElementById("save").href = c.toDataURL("image/png");
+</script>
