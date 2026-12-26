@@ -279,3 +279,72 @@ document.addEventListener("visibilitychange", () => {
   screen.style.display = "block";
   signOut(auth);
 });
+// Forgot password and 4-digit transaction PIN
+import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+{
+  const forgot = document.createElement("button");
+  forgot.className = "plain";
+  forgot.textContent = "Forgot password?";
+  forgot.style.display = "block";
+  forgot.onclick = async () => {
+    const email = get("email").value.trim();
+    if (!email) return say("Type your email first");
+    try {
+      await sendPasswordResetEmail(auth, email);
+      say("If that email has an account, a reset link was sent. Check Spam too");
+    } catch (e) { say("Could not send. Check the email and your internet"); }
+  };
+  get("signup").after(forgot);
+
+  const ask = document.querySelector("dialog");
+  const form = ask.querySelector("form");
+  const label = document.createElement("p");
+  const pin = document.createElement("input");
+  pin.type = "password";
+  pin.inputMode = "numeric";
+  pin.maxLength = 4;
+  form.prepend(label, pin);
+
+  const forgotPin = document.createElement("button");
+  forgotPin.type = "button";
+  forgotPin.className = "plain";
+  forgotPin.textContent = "Forgot PIN?";
+  forgotPin.style.display = "block";
+  form.append(forgotPin);
+
+  const key = () => "pin:" + auth.currentUser.uid;
+  async function hash(text) {
+    const bytes = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(auth.currentUser.uid + text));
+    return Array.from(new Uint8Array(bytes)).join(",");
+  }
+
+  new MutationObserver(() => {
+    if (!ask.open) return;
+    pin.value = "";
+    label.textContent = localStorage.getItem(key()) ? "Enter your PIN" : "Create a 4-digit PIN and remember it";
+  }).observe(ask, { attributes: true, attributeFilter: ["open"] });
+
+  const sendButton = form.querySelector(".main");
+  sendButton.type = "button";
+  sendButton.onclick = async () => {
+    if (!/^\d{4}$/.test(pin.value)) return label.textContent = "Enter 4 numbers";
+    const typed = await hash(pin.value);
+    const saved = localStorage.getItem(key());
+    if (saved && saved !== typed) return label.textContent = "Wrong PIN";
+    localStorage.setItem(key(), typed);
+    ask.close("yes");
+  };
+
+  // Forgot PIN: log in with your password again, then create a new one
+  forgotPin.onclick = () => {
+    localStorage.setItem("resetPin", auth.currentUser.uid);
+    ask.close("no");
+    signOut(auth);
+  };
+  onAuthStateChanged(auth, user => {
+    if (user && localStorage.getItem("resetPin") === user.uid) {
+      localStorage.removeItem("pin:" + user.uid);
+      localStorage.removeItem("resetPin");
+    }
+  });
+}
