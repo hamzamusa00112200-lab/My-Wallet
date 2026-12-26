@@ -249,3 +249,18 @@ onAuthStateChanged(auth, user => {
     next();
   };
 }
+// Show account numbers instead of emails
+{
+  async function swap(element) {
+    const match = element.textContent.match(/^(.*?(?:To|From|to) )(\S+@\S+)$/);
+    if (!match) return;
+    const found = await getDoc(doc(db, "emails", match[2]));
+    if (found.exists()) element.textContent = match[1] + accountNumber(found.data().uid);
+  }
+  const fix = area => area.querySelectorAll("li div").forEach(swap);
+  for (const id of ["recent", "all"]) {
+    new MutationObserver(() => fix(get(id))).observe(get(id), { childList: true, subtree: true });
+    fix(get(id));
+  }
+  new MutationObserver(() => swap(get("message"))).observe(get("message"), { childList: true });
+}
