@@ -233,3 +233,19 @@ onAuthStateChanged(auth, user => {
     ask.showModal();
   };
 }
+// Send by account number only
+{
+  const box = get("receiver");
+  box.placeholder = "Account number";
+  box.inputMode = "numeric";
+  box.maxLength = 10;
+
+  const next = window.sendMoney;
+  window.sendMoney = () => {
+    if (!/^\d{10}$/.test(box.value.trim())) {
+      get("message").textContent = "Enter a 10-digit account number";
+      return;
+    }
+    next();
+  };
+}
