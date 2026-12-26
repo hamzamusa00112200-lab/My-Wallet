@@ -126,3 +126,82 @@ onAuthStateChanged(auth, user => {
   say("Opening your wallet...");
   open(user).catch(() => say("Could not open your wallet. Check your internet and reload"));
 });
+// Green and white design
+{
+  const look = document.createElement("style");
+  look.textContent = `
+    :root{color-scheme:light;--bg:#fff;--card:#f0f8f3;--ink:#10251c;--soft:#557064;--green:#08633f;--line:#cfe5d8}
+    header{margin:16px;border-radius:24px}
+    #balance{color:#fff}
+    body.hide #balance{font-size:0}
+    body.hide #balance::after{content:"₦ ••••";font-size:40px}
+    #home .main{display:none}
+    .small{background:#fff;color:#08633f;border:0;border-radius:20px;padding:8px 14px;margin:10px 8px 0 0;font-weight:700}
+    .quick{display:flex;gap:10px}
+    .quick button{flex:1;background:var(--card);color:var(--green);border:1px solid var(--line);border-radius:16px;padding:16px 4px;font-weight:700;font-size:15px}
+    li b{display:block;font-size:20px}
+    li.in b{color:#0a8a4a}
+    li.out b{color:#c62828}
+    li small{color:var(--soft)}`;
+  document.head.append(look);
+
+  const button = (text, action, className) => {
+    const b = document.createElement("button");
+    b.textContent = text;
+    b.className = className || "";
+    b.onclick = action;
+    return b;
+  };
+  const myNumber = () => numberLine.textContent.replace(/\D/g, "");
+  const copy = () => navigator.clipboard.writeText(myNumber());
+
+  const hide = button("Hide balance", () => {
+    hide.textContent = document.body.classList.toggle("hide") ? "Show balance" : "Hide balance";
+  }, "small");
+  const copyButton = button("Copy number", () => {
+    copy();
+    copyButton.textContent = "Copied!";
+    setTimeout(() => copyButton.textContent = "Copy number", 1500);
+  }, "small");
+  document.querySelector("header").append(hide, copyButton);
+
+  const receive = document.createElement("p");
+  const quick = document.createElement("div");
+  quick.className = "quick";
+  quick.append(
+    button("💸 Send", () => show("send")),
+    button("📥 Receive", () => {
+      receive.textContent = receive.textContent ? "" : "Give your friend this account number: " + myNumber();
+    }),
+    button("🧾 History", () => show("history"))
+  );
+  get("home").prepend(quick, receive);
+
+  const paint = list => {
+    for (const li of list.children) {
+      const m = li.textContent.match(/^(Sent|Received) (₦[\d,.]+) (?:to|from) (.+)\n(.+)$/);
+      if (!m) continue;
+      const amount = document.createElement("b");
+      const who = document.createElement("div");
+      const when = document.createElement("small");
+      const received = m[1] === "Received";
+      amount.textContent = (received ? "+ " : "− ") + m[2];
+      who.textContent = (received ? "From " : "To ") + m[3];
+      when.textContent = m[4];
+      li.className = received ? "in" : "out";
+      li.replaceChildren(amount, who, when);
+    }
+  };
+  for (const id of ["recent", "all"]) {
+    new MutationObserver(() => paint(get(id))).observe(get(id), { childList: true });
+    paint(get(id));
+  }
+
+  const send = window.sendMoney;
+  window.sendMoney = () => {
+    const to = get("receiver").value.trim();
+    const amount = Number(get("amount").value);
+    if (to && amount > 0 && !confirm("Send " + naira(amount) + " to " + to + "?")) return;
+    send();
+  };
+}
