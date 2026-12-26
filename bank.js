@@ -205,3 +205,31 @@ onAuthStateChanged(auth, user => {
     send();
   };
 }
+// Our own confirmation box
+{
+  const ask = document.createElement("dialog");
+  ask.style.cssText = "border:0;border-radius:20px;padding:24px;width:85%;background:#fff;color:#10251c";
+  ask.innerHTML = `<h2>My Wallet</h2><p></p>
+    <form method="dialog">
+      <button class="main" value="yes">Send</button>
+      <button class="plain" value="no">Cancel</button>
+    </form>`;
+  document.body.append(ask);
+
+  const checked = window.sendMoney;
+  const go = () => {
+    const old = window.confirm;
+    window.confirm = () => true;
+    checked();
+    window.confirm = old;
+  };
+  ask.onclose = () => { if (ask.returnValue === "yes") go(); };
+  window.sendMoney = () => {
+    const to = get("receiver").value.trim();
+    const amount = Number(get("amount").value);
+    if (!to || !(amount > 0)) return go();
+    ask.querySelector("p").textContent = "Send " + naira(amount) + " to " + to + "?";
+    ask.returnValue = "";
+    ask.showModal();
+  };
+}
