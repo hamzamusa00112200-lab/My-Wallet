@@ -264,3 +264,9 @@ onAuthStateChanged(auth, user => {
   }
   new MutationObserver(() => swap(get("message"))).observe(get("message"), { childList: true });
 }
+// No pull-to-refresh
+{
+  const stop = document.createElement("style");
+  stop.textContent = "*{overscroll-behavior-y:none}";
+  document.head.append(stop);
+}
