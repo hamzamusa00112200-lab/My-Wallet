@@ -270,3 +270,12 @@ onAuthStateChanged(auth, user => {
   stop.textContent = "*{overscroll-behavior-y:none}";
   document.head.append(stop);
 }
+// Log in again every time you leave the app
+import { setPersistence, inMemoryPersistence } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+setPersistence(auth, inMemoryPersistence);
+document.addEventListener("visibilitychange", () => {
+  if (!document.hidden) return;
+  document.querySelector("dialog")?.close("no");
+  screen.style.display = "block";
+  signOut(auth);
+});
