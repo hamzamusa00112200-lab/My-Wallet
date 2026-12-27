@@ -431,3 +431,32 @@ import { updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebas
     else show("home");
   });
 }
+// Show the receiver's name before sending
+{
+  const saveMyName = name => setDoc(doc(db, "names", auth.currentUser.uid), { name: name.trim().slice(0, 40) });
+  onAuthStateChanged(auth, user => {
+    if (user?.displayName) saveMyName(user.displayName);
+  });
+  get("saveName").addEventListener("click", () => saveMyName(get("name").value));
+
+  const ask = document.querySelector("dialog");
+  const text = ask.querySelector("p");
+  const sendButton = ask.querySelector(".main");
+  new MutationObserver(async () => {
+    if (!ask.open) return;
+    const number = get("receiver").value.trim();
+    const money = naira(Number(get("amount").value));
+    sendButton.disabled = true;
+    text.textContent = "Checking account...";
+    try {
+      const found = await getDoc(doc(db, "accounts", number));
+      if (!found.exists()) return text.textContent = "No wallet found for " + number;
+      const person = await getDoc(doc(db, "names", found.data().uid));
+      const name = person.exists() && person.data().name ? person.data().name : "Name not set";
+      text.textContent = "Send " + money + " to " + name + " (" + number + ")?";
+      sendButton.disabled = false;
+    } catch (e) {
+      text.textContent = "Could not check the account. Try again";
+    }
+  }).observe(ask, { attributes: true, attributeFilter: ["open"] });
+}
