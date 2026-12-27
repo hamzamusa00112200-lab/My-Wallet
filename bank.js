@@ -348,3 +348,86 @@ import { sendPasswordResetEmail } from "https://www.gstatic.com/firebasejs/13.5.
     }
   });
 }
+// Full wallet layout
+import { updateProfile } from "https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js";
+{
+  const make = (tag, html, cls) => {
+    const e = document.createElement(tag);
+    e.innerHTML = html;
+    if (cls) e.className = cls;
+    return e;
+  };
+  document.head.append(make("style", `
+    .quick button{background:none;border:0;color:var(--ink);font-size:14px}
+    .quick span,.grid span{display:flex;align-items:center;justify-content:center;width:56px;height:56px;margin:0 auto 6px;border-radius:50%;font-size:26px;background:var(--card)}
+    .quick span{background:var(--green)}
+    .grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;border:1px solid var(--line);border-radius:20px;padding:16px 4px}
+    .grid button{background:none;border:0;color:var(--ink);font-size:13px}
+    h2 .small{float:right;font-size:14px;margin:0}
+    li.in,li.out{display:grid;grid-template-columns:44px 1fr auto;column-gap:10px;align-items:center}
+    li.in::before,li.out::before{grid-area:1/1/3/2;font-size:28px;content:"📤"}
+    li.in::before{content:"📥"}
+    li div{grid-area:1/2}
+    li small{grid-area:2/2}
+    li b{grid-area:1/3/3/4;font-size:15px}
+    nav button[data-tab="send"]{display:none}`));
+
+  const hello = make("p", "Hello");
+  document.querySelector("header").prepend(hello);
+
+  const icons = [["💸", "Transfer"], ["📥", "Receive"], ["🧾", "History"]];
+  document.querySelectorAll(".quick button").forEach((b, i) => {
+    b.innerHTML = `<span>${icons[i][0]}</span>${icons[i][1]}`;
+  });
+
+  const soon = make("p", "");
+  const grid = make("div", "", "grid");
+  for (const [icon, name] of [["📱", "Airtime"], ["📶", "Data"], ["💡", "Bills"], ["🏦", "Savings"]]) {
+    const b = make("button", `<span>${icon}</span>${name}`);
+    b.onclick = () => soon.textContent = name + ": coming soon";
+    grid.append(b);
+  }
+
+  const title = get("recent").previousElementSibling;
+  title.textContent = "Transactions";
+  const all = make("button", "View All", "small");
+  all.onclick = () => show("history");
+  title.append(all);
+  title.before(grid, soon);
+
+  const me = make("section", `<h2>Me</h2>
+    <input id="name" placeholder="Your name">
+    <button class="main" id="saveName">Save name</button>
+    <p id="about" style="white-space:pre-line"></p>`);
+  me.id = "me";
+  me.hidden = true;
+  document.querySelector("main").append(me);
+  me.append(out);
+
+  const tab = make("button", "<span>👤</span>Me");
+  tab.dataset.tab = "me";
+  tab.onclick = () => show("me");
+  document.querySelector("nav").append(tab);
+
+  const oldShow = window.show;
+  window.show = name => {
+    oldShow(name);
+    me.hidden = name !== "me";
+  };
+
+  const greet = user => {
+    hello.textContent = "Hello, " + (user.displayName || "there");
+    get("name").value = user.displayName || "";
+    get("about").textContent = "Email: " + user.email + "\nAccount number: " + accountNumber(user.uid);
+  };
+  get("saveName").onclick = async () => {
+    await updateProfile(auth.currentUser, { displayName: get("name").value.trim() });
+    greet(auth.currentUser);
+    get("saveName").textContent = "Saved!";
+    setTimeout(() => get("saveName").textContent = "Save name", 1500);
+  };
+  onAuthStateChanged(auth, user => {
+    if (user) greet(user);
+    else show("home");
+  });
+}
